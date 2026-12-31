@@ -238,11 +238,11 @@ private struct VoteButton: View {
                     .monospacedDigit()
                     .contentTransition(reduceMotion ? .identity : .numericText(value: Double(vote.votes)))
             }
-            .foregroundStyle(vote.voted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .legible(onTint: vote.voted)
             .padding(.horizontal, 8)
             .frame(minWidth: 50, minHeight: 54)
             .background(
-                vote.voted ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
+                vote.voted ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary),
                 in: .rect(cornerRadius: 12)
             )
             .contentShape(.rect(cornerRadius: 12))
@@ -253,6 +253,23 @@ private struct VoteButton: View {
         .accessibilityValue(Text("\(vote.votes) votes", bundle: .module))
         .accessibilityAddTraits(vote.voted ? .isSelected : [])
         .accessibilityIdentifier("distilar.vote")
+    }
+}
+
+extension View {
+    /// Draws text and symbols in white over the app's tint, or in black when
+    /// the tint is too light for white; in the primary colour otherwise.
+    ///
+    /// SwiftUI does not say what the tint is, so the content is drawn in it
+    /// and filtered: made grey, then pushed to the far end of the scale. The
+    /// limit keeps white on the system's blue and red, as its own buttons do,
+    /// and gives black on its orange, green and yellow.
+    func legible(onTint: Bool) -> some View {
+        let limit = 0.55
+        return foregroundStyle(onTint ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .grayscale(onTint ? 1 : 0)
+            .brightness(onTint ? 0.5 - limit : 0)
+            .contrast(onTint ? -100 : 1)
     }
 }
 

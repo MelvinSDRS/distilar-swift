@@ -1,11 +1,11 @@
 import Foundation
 
 /// Distilar collects bug reports and feature requests from the people who
-/// use your app.
+/// use your app, and lets them vote for the ideas you publish.
 ///
 /// Call ``configure(projectKey:baseURL:)`` once at launch, call
-/// ``identify(appUserID:)`` when a user signs in or out, and present
-/// ``DistilarFeedbackForm`` in a sheet.
+/// ``identify(appUserID:)`` when a user signs in or out, present
+/// ``DistilarFeedbackForm`` in a sheet, and push ``DistilarIdeasView``.
 @MainActor
 public enum Distilar {
     /// Starts Distilar, and sends any report an earlier launch could not.
@@ -21,8 +21,8 @@ public enum Distilar {
         Runtime.shared.configure(projectKey: projectKey, baseURL: baseURL)
     }
 
-    /// Ties later reports to your app's id for the signed-in user, so that one
-    /// person's reports count once across all their devices.
+    /// Ties later reports and votes to your app's id for the signed-in user, so
+    /// that one person counts once across all their devices.
     ///
     /// Pass `nil` at sign-out. Never pass an email address or a name. The id is
     /// kept on the device until it changes.
@@ -31,7 +31,7 @@ public enum Distilar {
     }
 
     /// The version of this SDK, sent with each report.
-    nonisolated static let sdkVersion = "0.1.0"
+    nonisolated static let sdkVersion = "0.2.0"
 }
 
 extension URL {

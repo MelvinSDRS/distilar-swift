@@ -3,9 +3,10 @@
 The iOS SDK for Distilar. It adds a form your users fill
 to report a bug or suggest a feature, with one optional screenshot, and sends it
 to your Distilar project. Distilar groups the reports that ask for the same
-thing, so you see what matters to the most people.
+thing, so you see what matters to the most people. It also adds a list of the
+ideas you publish, which your users vote for.
 
-- One SwiftUI form, in nine languages.
+- A SwiftUI form and a SwiftUI list of ideas, in nine languages.
 - Reports wait on the device when there is no connection, and go out once there is.
 - A retry never stores a report twice.
 - A screenshot leaves the device without its location or other metadata.
@@ -22,7 +23,7 @@ In Xcode, choose **File › Add Package Dependencies…** and enter
 `https://github.com/MelvinSDRS/distilar-swift`. In a `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/MelvinSDRS/distilar-swift", from: "0.1.0"),
+.package(url: "https://github.com/MelvinSDRS/distilar-swift", from: "0.2.0"),
 ```
 
 ## Use
@@ -66,7 +67,30 @@ Button("Suggest a Feature") { feedback = .feature }
 is sent or saved to send later, failure when it cannot be taken. The form
 thanks the user, or says what went wrong, either way.
 
+## The ideas list
+
+Publish a feature ticket in the Distilar dashboard, and it shows in
+`DistilarIdeasView`, where your users vote for it. Push the view on your
+navigation stack: it has a title, a toolbar and a search field, and no stack
+of its own. It takes your app's tint.
+
+```swift
+NavigationLink("Suggest a Feature") {
+    DistilarIdeasView()
+}
+```
+
+Its **+** button opens the form for a feature. People see the title and
+description you wrote, in their language, never what someone else sent you.
+
+Each person counts once: a person who voted, or whose report asks for the same
+thing. A vote shows at once and goes to the server in the background. If it
+cannot go, it is taken back and the list says so.
+
 ## When there is no connection
+
+The ideas list shows the last one received, with voting off, and refreshes
+itself once there is a connection.
 
 A report is saved on the device before the first attempt to send it, with the
 key that identifies it to the server. If it cannot go out, the form says it is
@@ -106,6 +130,9 @@ more.
 | Device model | `iPhone17,1` | the device |
 | Locale | `fr_CA` | the app's language and region |
 
+Opening the ideas list and voting send the install id, the user id and the
+app's language, and nothing else.
+
 ## App Store privacy
 
 The SDK ships a privacy manifest that lists what it collects. When you answer
@@ -114,6 +141,7 @@ Functionality**, none for tracking:
 
 - **User Content › Customer Support**: the text of each report.
 - **User Content › Photos or Videos**: the screenshot, when the user attaches one.
+- **User Content › Other User Content**: the votes, if you show the ideas list.
 - **Identifiers › Device ID**: the install id.
 - **Identifiers › User ID**: only if you call `identify`.
 - **Diagnostics › Other Diagnostic Data**: the app version, system and device model.
@@ -122,24 +150,27 @@ Declare them as linked to the user if you call `identify`.
 
 ## Languages
 
-The form is in English, French, German, Spanish, Italian, Japanese, Polish, and
-Brazilian and European Portuguese. It shows a language only when your app lists
+The form and the list are in English, French, German, Spanish, Italian, Japanese, Polish, and
+Brazilian and European Portuguese. They show a language only when your app lists
 it among its localizations, as an app translated into it already does.
 
 ## UI tests
 
-The text field has the accessibility identifier `distilar.text`, and the Send
-button `distilar.send`.
+The form's text field has the accessibility identifier `distilar.text`, and its
+Send button `distilar.send`. In the ideas list, each idea has `distilar.idea`,
+its vote button `distilar.vote`, and the toolbar's buttons `distilar.sort` and
+`distilar.suggest`.
 
 ## Example app and live tests
 
-`Example/DistilarExample.xcodeproj` opens the form and can point the SDK at a
-closed port, to show reports waiting on the device. Enter your server and
+`Example/DistilarExample.xcodeproj` opens the form and the ideas list, and can
+point the SDK at a closed port, to show both without a connection. Enter your server and
 project key in the app, or pass them at launch:
 `-server http://127.0.0.1:8080 -key dpk_…`.
 
 Against a running Distilar server, the package's end-to-end tests and the
-Example's UI tests send real reports:
+Example's UI tests send real reports, and vote for an idea, which the project
+must have published:
 
 ```sh
 DISTILAR_E2E_URL=http://127.0.0.1:8080 DISTILAR_E2E_KEY=dpk_… swift test

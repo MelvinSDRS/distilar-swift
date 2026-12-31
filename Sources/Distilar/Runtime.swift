@@ -6,13 +6,14 @@ import UIKit
 import AppKit
 #endif
 
-/// The state behind ``Distilar``: where reports go, who sends them, and the
-/// outbox that holds them until they arrive.
+/// The state behind ``Distilar``: where reports and votes go, who sends them,
+/// and the outbox that holds the reports until they arrive.
 @MainActor
 final class Runtime {
     static let shared = Runtime()
 
     private(set) var outbox: Outbox?
+    private var client: IngestClient?
     private var triggers: Task<Void, Never>?
     private static let userIDKey = "com.distilar.user-id"
 
@@ -22,6 +23,7 @@ final class Runtime {
             projectKey: projectKey.trimmingCharacters(in: .whitespacesAndNewlines),
             transport: URLSession.distilar
         )
+        self.client = client
         if let outbox {
             Task {
                 await outbox.use(client)
@@ -44,6 +46,18 @@ final class Runtime {
         }
     }
 
+    /// Where the ideas list asks, and as whom; nil before `configure`.
+    var source: (client: IngestClient, person: Reporter)? {
+        client.map { ($0, person) }
+    }
+
+    private var person: Reporter {
+        Reporter(
+            installID: InstallID.current(),
+            userID: UserDefaults.standard.string(forKey: Self.userIDKey)
+        )
+    }
+
     /// A report of what the form holds, with who sends it and from what device.
     func report(kind: FeedbackKind, text: String, screenshot: PreparedScreenshot?) -> Report {
         Report(
@@ -52,10 +66,7 @@ final class Runtime {
             message: MessageBody(
                 kind: kind.rawValue,
                 body: ReportText.clean(text),
-                reporter: Reporter(
-                    installID: InstallID.current(),
-                    userID: UserDefaults.standard.string(forKey: Self.userIDKey)
-                ),
+                reporter: person,
                 appVersion: DeviceInfo.appVersion(),
                 osVersion: DeviceInfo.osVersion(),
                 deviceModel: DeviceInfo.model(),

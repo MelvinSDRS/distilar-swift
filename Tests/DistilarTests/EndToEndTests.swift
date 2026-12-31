@@ -56,6 +56,21 @@ struct EndToEndTests {
         #expect(fixture.files.isEmpty)
     }
 
+    /// Needs a published idea on the server.
+    @Test func aVoteCountsOnceAndCanBeTakenBack() async throws {
+        let client = IngestClient(baseURL: LiveServer.url!, projectKey: LiveServer.key!, transport: URLSession.distilar)
+        let person = Reporter(installID: "e2e-\(UUID())", userID: nil)
+        let idea = try #require(try await client.ideas(language: "fr", as: person).first, "publish an idea first")
+        #expect(!idea.voted)
+
+        let voted = Vote(votes: idea.votes + 1, voted: true)
+        #expect(try await client.vote(true, for: idea.id, as: person) == voted)
+        #expect(try await client.vote(true, for: idea.id, as: person) == voted)
+        #expect(try await client.ideas(language: "fr", as: person).first { $0.id == idea.id }?.vote == voted)
+        #expect(try await client.vote(false, for: idea.id, as: person) == idea.vote)
+        #expect(try await client.vote(true, for: UUID(), as: person) == nil)
+    }
+
     @Test func aLostAnswerEndsAsOneMessage() async throws {
         let link = LossyLink()
         let fixture = LiveServer.outbox(link)

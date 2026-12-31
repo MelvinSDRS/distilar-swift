@@ -15,6 +15,7 @@ actor FakeServer: Transport {
     struct Request: Sendable {
         var method: String
         var path: String
+        var query: String?
         var headers: [String: String]
         var body: Data
 
@@ -40,6 +41,7 @@ actor FakeServer: Transport {
         let recorded = Request(
             method: request.httpMethod ?? "GET",
             path: request.url?.path() ?? "",
+            query: request.url?.query(),
             headers: request.allHTTPHeaderFields ?? [:],
             body: request.httpBody ?? Data()
         )

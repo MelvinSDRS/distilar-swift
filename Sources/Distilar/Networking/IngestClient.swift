@@ -35,7 +35,7 @@ enum DeliveryError: Error, Equatable {
     case refused(String)
 }
 
-/// The three calls of the ingest API the SDK makes.
+/// The calls of the ingest API the SDK makes.
 struct IngestClient: Sendable {
     var baseURL: URL
     var projectKey: String
@@ -82,6 +82,40 @@ struct IngestClient: Sendable {
         let (data, response) = try await call(request)
         guard response.statusCode == 200 || response.statusCode == 201 else { throw failure(response, data) }
         return try decode(MessageCreated.self, from: data)
+    }
+
+    /// The ideas people can vote for, trending ones first, in `language`
+    /// where they are translated, and what `person` voted for.
+    func ideas(language: String?, as person: Reporter) async throws(DeliveryError) -> [Idea] {
+        struct List: Decodable { var ideas: [Idea] }
+        var request = request("GET", "v1/ideas", as: person)
+        if let language {
+            request.url?.append(queryItems: [URLQueryItem(name: "locale", value: language)])
+        }
+        let (data, response) = try await call(request)
+        guard response.statusCode == 200 else { throw failure(response, data) }
+        return try decode(List.self, from: data).ideas
+    }
+
+    /// Votes for an idea as `person`, or takes the vote back. Repeating it
+    /// changes nothing. Nil when the idea is no longer in the list.
+    func vote(_ wants: Bool, for idea: Idea.ID, as person: Reporter) async throws(DeliveryError) -> Vote? {
+        let path = "v1/ideas/\(idea.uuidString.lowercased())/vote"
+        let (data, response) = try await call(request(wants ? "PUT" : "DELETE", path, as: person))
+        switch response.statusCode {
+        case 200: return try decode(Vote.self, from: data)
+        case 404: return nil
+        default: throw failure(response, data)
+        }
+    }
+
+    /// A request that says who asks, in headers: no log of addresses holds
+    /// the person's ids.
+    private func request(_ method: String, _ path: String, as person: Reporter) -> URLRequest {
+        var request = request(method, path)
+        request.setValue(person.installID, forHTTPHeaderField: "Distilar-Install-Id")
+        request.setValue(person.userID, forHTTPHeaderField: "Distilar-User-Id")
+        return request
     }
 
     private func request(_ method: String, _ path: String) -> URLRequest {

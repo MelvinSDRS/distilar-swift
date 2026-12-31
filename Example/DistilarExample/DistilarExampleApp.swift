@@ -1,12 +1,12 @@
 import Distilar
 import SwiftUI
 
-/// A harness for the SDK: it opens the form, and can point the SDK at a
-/// closed port to show reports waiting on the device.
+/// A harness for the SDK: it opens the form and the ideas list, and can
+/// point the SDK at a closed port to show both without a connection.
 ///
 /// The server and key are typed in once, or passed as launch arguments:
 /// `-server http://127.0.0.1:8080 -key dpk_…`. `-open bug` or
-/// `-open feature` opens the form at launch.
+/// `-open feature` opens the form at launch, `-open ideas` the list.
 @main
 struct DistilarExampleApp: App {
     var body: some Scene {
@@ -21,19 +21,23 @@ struct ContentView: View {
     @AppStorage("key") private var key = ""
     @State private var offline = false
     @State private var form: FeedbackKind?
+    @State private var path: [Page] = []
     @State private var lastResult = "None yet"
 
+    private enum Page: Hashable { case ideas }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section("Feedback") {
                     Button("Report a Bug") { form = .bug }
                     Button("Suggest a Feature") { form = .feature }
+                    NavigationLink("Ideas", value: Page.ideas)
                 }
                 Section {
                     Toggle("Simulate No Connection", isOn: $offline)
                 } footer: {
-                    Text("Sends to a closed port, so reports wait on the device. Turn it off and they go out.")
+                    Text("Uses a closed port: reports wait on the device, and the ideas list shows the last one received. Turn it off and they go out.")
                 }
                 Section("Server") {
                     TextField("URL", text: $server)
@@ -50,6 +54,7 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Distilar")
+            .navigationDestination(for: Page.self) { _ in DistilarIdeasView() }
             .sheet(item: $form) { kind in
                 DistilarFeedbackForm(kind: kind) { result in
                     lastResult = switch result {
@@ -64,7 +69,9 @@ struct ContentView: View {
             Distilar.configure(projectKey: key, baseURL: url)
         }
         .onAppear {
-            form = UserDefaults.standard.string(forKey: "open").flatMap(FeedbackKind.init(rawValue:))
+            let open = UserDefaults.standard.string(forKey: "open")
+            form = open.flatMap(FeedbackKind.init(rawValue:))
+            path = open == "ideas" ? [.ideas] : []
         }
     }
 }

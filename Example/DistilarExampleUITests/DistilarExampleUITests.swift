@@ -57,6 +57,34 @@ final class DistilarExampleUITests: XCTestCase {
         sleep(5)
     }
 
+    /// Needs a published idea on the server.
+    func testAVoteSurvivesARestart() throws {
+        let (app, _) = try launch()
+        app.buttons["Ideas"].tap()
+        let vote = app.buttons["distilar.vote"].firstMatch
+        XCTAssertTrue(vote.waitForExistence(timeout: 15))
+        let before = vote.isSelected
+        vote.tap()
+        XCTAssertNotEqual(vote.isSelected, before)
+        sleep(2)
+
+        app.terminate()
+        app.launch()
+        app.buttons["Ideas"].tap()
+        XCTAssertTrue(vote.waitForExistence(timeout: 15))
+        sleep(2)
+        XCTAssertNotEqual(vote.isSelected, before)
+
+        // With no connection, the last list shows and takes no vote.
+        app.navigationBars.buttons.firstMatch.tap()
+        app.switches["Simulate No Connection"].switches.firstMatch.tap()
+        app.buttons["Ideas"].tap()
+        XCTAssertTrue(vote.waitForExistence(timeout: 15))
+        let off = expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: vote)
+        wait(for: [off], timeout: 15)
+        XCTAssertNotEqual(vote.isSelected, before)
+    }
+
     private func launch() throws -> (XCUIApplication, String) {
         continueAfterFailure = false
         let environment = ProcessInfo.processInfo.environment

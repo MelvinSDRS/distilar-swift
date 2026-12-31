@@ -12,10 +12,14 @@ struct Idea: Codable, Sendable, Equatable, Identifiable {
     /// An RFC 3339 time in UTC, kept as text: it only sorts the list, and
     /// such texts sort as their times do.
     var publishedAt: String
+    /// What people may type to find it, besides its text: searched, never
+    /// shown. An older server, or list saved before, has none.
+    var searchWords: [String]?
 
     enum CodingKeys: String, CodingKey {
         case id, title, description, stage, votes, voted
         case publishedAt = "published_at"
+        case searchWords = "search_words"
     }
 
     var isShipped: Bool { stage == IdeaStage.shipped.rawValue }

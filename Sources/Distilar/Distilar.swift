@@ -31,7 +31,7 @@ public enum Distilar {
     }
 
     /// The version of this SDK, sent with each report.
-    nonisolated static let sdkVersion = "0.2.1"
+    nonisolated static let sdkVersion = "0.2.2"
 }
 
 extension URL {

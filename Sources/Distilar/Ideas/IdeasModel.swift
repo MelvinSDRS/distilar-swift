@@ -33,6 +33,8 @@ final class IdeasModel {
     /// What the person last asked for, by idea, until the server has it.
     private var wanted: [Idea.ID: Bool] = [:]
     private var trending: [Idea.ID] = []
+    /// Each idea's words, split once a list rather than at each letter typed.
+    private var entries: [Idea.ID: IdeaSearch.Entry] = [:]
 
     @ObservationIgnored private let source: @MainActor () -> (client: IngestClient, person: Reporter)?
     @ObservationIgnored private let cache: IdeaCache
@@ -64,14 +66,10 @@ final class IdeasModel {
         ideas.first { $0.id == id }
     }
 
-    /// The ideas whose title or description holds `search`, whatever its
-    /// case and accents; all of them when it is blank.
+    /// The ideas a search finds, the best matches first; all of them, in the
+    /// list's order, when it is blank.
     func matches(_ search: String) -> [Idea] {
-        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty else { return ideas }
-        return ideas.filter {
-            $0.title.localizedStandardContains(words) || $0.description.localizedStandardContains(words)
-        }
+        IdeaSearch(search).results(in: ideas, entries: entries)
     }
 
     /// Asks the server for the list. Until it answers, the last one
@@ -143,6 +141,7 @@ final class IdeasModel {
     private func show(_ list: [Idea]) {
         ideas = list
         trending = list.map(\.id)
+        entries = Dictionary(list.map { ($0.id, IdeaSearch.Entry($0)) }) { first, _ in first }
         arrange()
     }
 

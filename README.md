@@ -5,7 +5,7 @@ to report a bug or suggest a feature, with one optional screenshot, and sends it
 to your Distilar project. Distilar groups the reports that ask for the same
 thing, so you see what matters to the most people.
 
-- One SwiftUI form, in English and French.
+- One SwiftUI form, in nine languages.
 - Reports wait on the device when there is no connection, and go out once there is.
 - A retry never stores a report twice.
 - A screenshot leaves the device without its location or other metadata.
@@ -122,8 +122,9 @@ Declare them as linked to the user if you call `identify`.
 
 ## Languages
 
-The form is in English and French. It shows French only when your app lists
-French among its localizations, as an app translated into French already does.
+The form is in English, French, German, Spanish, Italian, Japanese, Polish, and
+Brazilian and European Portuguese. It shows a language only when your app lists
+it among its localizations, as an app translated into it already does.
 
 ## UI tests
 
